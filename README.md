@@ -1,1 +1,26 @@
-# undervisited-radar-20261205
+# Undervisited Radar
+
+Ranks up to 5 games with under 25,000 total visits that are most likely to
+reach 100,000 visits within 30 days, per input snapshot.
+
+## Approach
+
+1. Filter to games with `visits < 25000`.
+2. Spike-capped trajectory projection: clip each of the 14 daily visit counts
+   at 3x their median (kills one-day spikes); compute `last5` (mean of capped
+   last 5 days) and `prev5` (mean of capped days -10..-5, or last5/2 when
+   fewer than 10 days of data); project
+   `proj = visits + last5*30 + max(last5-prev5, 0) * 0.4 * 30 * 7`.
+3. Score each candidate with a calibrated linear rating over
+   log-projection, log trend (last5/prev5), and indicator features
+   (just-launched, age < 30 days, sticky sessions >= 15 min, visits < 8000).
+4. Keep only candidates with `proj >= 50000` (0.5x target; precision beats
+   recall under DCG-style grading), sort by rating descending, take the
+   first 5.
+
+## Usage
+
+    python3 main.py
+
+Reads every `*.in` file under `/input`, writes `/output/<id>.out` containing
+`{"ranked": [ids...]}`. Python 3, stdlib only.
